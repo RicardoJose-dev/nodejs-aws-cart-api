@@ -15,7 +15,7 @@ import { Order, OrderService } from '../order';
 import { AppRequest, getUserIdFromRequest } from '../shared';
 import { calculateCartTotal } from './models-rules';
 import { CartService } from './services';
-import { CartItem } from './models';
+import { CartItem, Product } from './entities';
 import { CreateOrderDto, PutCartPayload } from 'src/order/type';
 
 @Controller('api/profile/cart')
@@ -43,10 +43,16 @@ export class CartController {
     @Req() req: AppRequest,
     @Body() body: PutCartPayload,
   ): CartItem[] {
+    const cartItem = new CartItem();
+    const product = new Product(body.product);
+
+    cartItem.count = body.count;
+    cartItem.product = product;
+
     // TODO: validate body payload...
     const cart = this.cartService.updateByUserId(
       getUserIdFromRequest(req),
-      body,
+      cartItem,
     );
 
     return cart.items;
@@ -72,7 +78,9 @@ export class CartController {
     }
 
     const { id: cartId, items } = cart;
+
     const total = calculateCartTotal(items);
+
     const order = this.orderService.create({
       userId,
       cartId,
@@ -83,6 +91,7 @@ export class CartController {
       address: body.address,
       total,
     });
+
     this.cartService.removeByUserId(userId);
 
     return {

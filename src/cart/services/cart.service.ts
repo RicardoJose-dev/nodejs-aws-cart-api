@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { Cart, CartStatuses } from '../models';
-import { PutCartPayload } from 'src/order/type';
+import { Cart, CartItem } from '../entities';
 
 @Injectable()
 export class CartService {
@@ -12,19 +10,8 @@ export class CartService {
   }
 
   createByUserId(user_id: string): Cart {
-    const timestamp = Date.now();
-
-    const userCart = {
-      id: randomUUID(),
-      user_id,
-      created_at: timestamp,
-      updated_at: timestamp,
-      status: CartStatuses.OPEN,
-      items: [],
-    };
-
+    const userCart = new Cart();
     this.userCarts[user_id] = userCart;
-
     return userCart;
   }
 
@@ -38,19 +25,19 @@ export class CartService {
     return this.createByUserId(userId);
   }
 
-  updateByUserId(userId: string, payload: PutCartPayload): Cart {
+  updateByUserId(userId: string, cartItem: CartItem): Cart {
     const userCart = this.findOrCreateByUserId(userId);
 
     const index = userCart.items.findIndex(
-      ({ product }) => product.id === payload.product.id,
+      ({ product }) => product.id === cartItem.product.id,
     );
 
     if (index === -1) {
-      userCart.items.push(payload);
-    } else if (payload.count === 0) {
+      userCart.items.push(cartItem);
+    } else if (cartItem.count === 0) {
       userCart.items.splice(index, 1);
     } else {
-      userCart.items[index] = payload;
+      userCart.items[index] = cartItem;
     }
 
     return userCart;
